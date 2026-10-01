@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 import pool from '../db/pool.js';
 
 export const registerUser = async (req, res) => {
@@ -44,6 +45,67 @@ export const registerUser = async (req, res) => {
 
         res.status(500).json({
             error: 'Registration failed'
+        });
+    }
+};
+
+export const loginUser = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        const result = await pool.query(
+            `
+                SELECT id, first_name, last_name, email, password_hash
+                FROM users
+                WHERE email = $1
+            `,
+            [email]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(401).json({
+                error: 'Invalid email or password'
+            });
+        }
+
+        const user = result.rows[0];
+
+        const passwordMatches = await bcrypt.compare(
+            password,
+            user.password_hash
+        );
+
+        if (!passwordMatches) {
+            return res.status(401).json({
+                error: 'Invalid email or password'
+            });
+        }
+
+        const token = jwt.sign(
+            {
+                userId: user.id
+            },
+            process.env.JWT_SECRET,
+            {
+                expiresIn: '1h'
+            }
+        );
+
+        res.status(200).json({
+            message: 'Login successful',
+            token,
+            user: {
+                id: user.id,
+                firstName: user.first_name,
+                lastName: user.last_name,
+                email: user.email
+            }
+        });
+    } catch (error) {
+        console.error('Login error:', error);
+
+        res.status(500).json({
+            error: 'Login failed'
         });
     }
 };
