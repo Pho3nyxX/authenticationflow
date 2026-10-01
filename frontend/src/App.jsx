@@ -1,19 +1,23 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [page, setPage] = useState('login');
 
   return (
     <>
-      
-
-      
+      {page === 'login' ? (
+        <LoginPage
+          onRegister={() => setPage('register')}
+        />
+      ) : (
+        <RegisterPage
+          onLogin={() => setPage('login')}
+        />
+      )}
     </>
-  )
+  );
 }
 
-export default App
+export default App;
