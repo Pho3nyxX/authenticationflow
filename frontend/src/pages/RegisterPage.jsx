@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AuthInput from '../components/auth/AuthInput.jsx';
 import AuthButton from '../components/auth/AuthButton.jsx';
+import { registerUser } from '../services/authApi.js';
 
 function RegisterPage({ onLogin }) {
     const [formData, setFormData] = useState({
@@ -9,6 +10,8 @@ function RegisterPage({ onLogin }) {
         email: '',
         password: ''
     });
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -19,15 +22,36 @@ function RegisterPage({ onLogin }) {
         }));
     };
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault();
 
-        console.log('Registration form submitted:', formData);
+        setError('');
+        setSuccess('');
+
+        try {
+            const data = await registerUser(formData);
+
+            console.log('Registration successful:', data);
+
+            setSuccess('Account created successfully!');
+
+            setTimeout(() => {
+                setSuccess('');
+            }, 3000);
+        } catch (error) {
+            console.error('Registration failed:', error.message);
+
+            setError(error.message);
+
+            setTimeout(() => {
+                setError('');
+            }, 3000);
+        }
     };
 
     return (
         <main className="auth-page">
-            <div className="auth-card">         
+            <div className="auth-card">
                 <div className="auth-heading">
                     <h1>Create Account</h1>
 
@@ -35,6 +59,18 @@ function RegisterPage({ onLogin }) {
                         Create your account
                     </p>
                 </div>
+
+                {error && (
+                    <div className="auth-toast auth-toast-error">
+                        {error}
+                    </div>
+                )}
+
+                {success && (
+                    <div className="auth-toast auth-toast-success">
+                        {success}
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit}>
                     <AuthInput

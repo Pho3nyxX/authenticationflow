@@ -1,9 +1,14 @@
+import cors from 'cors';
 import express from 'express';
 import pool from './db/pool.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 
 const app = express();
+
+app.use(cors({
+    origin: 'http://localhost:5173'
+}));
 
 app.use(express.json());
 

@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import AuthInput from '../components/auth/AuthInput.jsx';
 import AuthButton from '../components/auth/AuthButton.jsx';
+import { loginUser } from '../services/authApi.js';
 
 function LoginPage({ onRegister }) {
     const [formData, setFormData] = useState({
         email: '',
         password: ''
     });
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -17,10 +20,31 @@ function LoginPage({ onRegister }) {
         }));
     };
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault();
 
-        console.log('Login form submitted:', formData);
+        setError('');
+        setSuccess('');
+
+        try {
+            const data = await loginUser(formData);
+
+            console.log('Login successful:', data);
+
+            setSuccess('Login successful!');
+
+            setTimeout(() => {
+                setSuccess('');
+            }, 3000);
+        } catch (error) {
+            console.error('Login failed:', error.message);
+
+            setError(error.message);
+
+            setTimeout(() => {
+                setError('');
+            }, 3000);
+        }
     };
 
     return (
@@ -33,6 +57,18 @@ function LoginPage({ onRegister }) {
                         Log in to your account
                     </p>
                 </div>
+
+                {error && (
+                    <div className="auth-toast auth-toast-error">
+                        {error}
+                    </div>
+                )}
+
+                {success && (
+                    <div className="auth-toast auth-toast-success">
+                        {success}
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit}>
                     <AuthInput
