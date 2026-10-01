@@ -3,7 +3,7 @@ import AuthInput from '../components/auth/AuthInput.jsx';
 import AuthButton from '../components/auth/AuthButton.jsx';
 import { loginUser } from '../services/authApi.js';
 
-function LoginPage({ onRegister }) {
+function LoginPage({ onRegister, onLogin }) {
     const [formData, setFormData] = useState({
         email: '',
         password: ''
@@ -30,6 +30,10 @@ function LoginPage({ onRegister }) {
             const data = await loginUser(formData);
 
             console.log('Login successful:', data);
+
+            localStorage.setItem('token', data.token);
+
+            onLogin();
 
             setSuccess('Login successful!');
 

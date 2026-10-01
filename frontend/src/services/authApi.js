@@ -35,3 +35,25 @@ export const loginUser = async (credentials) => {
 
     return data;
 };
+
+export const getProfile = async (token) => {
+    const response = await fetch(`${API_URL}/users/profile`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        const error = new Error(
+            data.error || 'Failed to retrieve profile'
+        );
+
+        error.status = response.status;
+
+        throw error;
+    }
+
+    return data;
+};
