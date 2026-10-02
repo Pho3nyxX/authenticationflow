@@ -100,19 +100,32 @@ input {
     color: #ffffff !important;
 }
 
+.auth-field-error {
+    margin: -12px 0 20px;
+    color: #ff6b6b;
+    font-size: 14px;
+}
+
+.back-arrow {
+    position: relative;
+    top: -3px;
+}
+
+.auth-forgot-link {
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
 .auth-toast {
     position: fixed;
     top: 24px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 1000;
-
     padding: 12px 20px;
     border-radius: 6px;
-
     font-size: 14px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-
     animation: toast-slide-in 0.2s ease-out;
 }
 

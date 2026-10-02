@@ -109,3 +109,38 @@ export const loginUser = async (req, res) => {
         });
     }
 };
+
+export const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        const result = await pool.query(
+            `
+                SELECT id
+                FROM users
+                WHERE email = $1
+            `,
+            [email]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(200).json({
+                message: 'If an account exists for that email, a password reset link has been sent.'
+            });
+        }
+
+        const user = result.rows[0];
+
+        console.log('Password reset requested for user:', user.id);
+
+        res.status(200).json({
+            message: 'If an account exists for that email, a password reset link has been sent.'
+        });
+    } catch (error) {
+        console.error('Forgot password error:', error);
+
+        res.status(500).json({
+            error: 'Unable to process password reset request'
+        });
+    }
+};
