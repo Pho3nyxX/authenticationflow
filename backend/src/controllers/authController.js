@@ -1,6 +1,8 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import pool from '../db/pool.js';
+import { sendEmail } from '../services/emailService.js';
 
 export const registerUser = async (req, res) => {
     try {
@@ -116,7 +118,7 @@ export const forgotPassword = async (req, res) => {
 
         const result = await pool.query(
             `
-                SELECT id
+                SELECT id, email
                 FROM users
                 WHERE email = $1
             `,
@@ -125,22 +127,201 @@ export const forgotPassword = async (req, res) => {
 
         if (result.rows.length === 0) {
             return res.status(200).json({
-                message: 'If an account exists for that email, a password reset link has been sent.'
+                message: 'A password reset link has been sent.'
             });
         }
 
         const user = result.rows[0];
+        const resetToken = crypto.randomBytes(32).toString('hex');
 
-        console.log('Password reset requested for user:', user.id);
+        const tokenHash = crypto
+            .createHash('sha256')
+            .update(resetToken)
+            .digest('hex');
+
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+        await pool.query(
+            `
+            INSERT INTO password_reset_tokens (
+                user_id,
+                token_hash,
+                expires_at
+            )
+            VALUES ($1, $2, $3)
+            `,
+            [user.id, tokenHash, expiresAt]
+        );
+
+        const resetUrl =
+            `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
+
+        await sendEmail({
+            to: user.email,
+            subject: 'Reset your AuthenticationFlow password',
+            text: `
+                We received a request to reset your AuthenticationFlow password.
+
+                Reset your password using this link:
+
+                ${resetUrl}
+
+                This link will expire in 15 minutes.
+
+                If you did not request a password reset, you can safely ignore this email.
+            `,
+            html: `
+                <p>
+                    We received a request to reset your
+                    AuthenticationFlow password.
+                </p>
+
+                <p>
+                    <a href="${resetUrl}">
+                        Reset your password
+                    </a>
+                </p>
+
+                <p>
+                    This link will expire in 15 minutes.
+                </p>
+
+                <p>
+                    If you did not request a password reset,
+                    you can safely ignore this email.
+                </p>
+            `
+        });
 
         res.status(200).json({
-            message: 'If an account exists for that email, a password reset link has been sent.'
+            message: 'A password reset link has been sent.'
         });
+
     } catch (error) {
         console.error('Forgot password error:', error);
 
         res.status(500).json({
             error: 'Unable to process password reset request'
+        });
+    }
+};
+
+export const verifyResetToken = async (req, res) => {
+    try {
+        const { token } = req.body;
+
+        if (!token) {
+            return res.status(400).json({
+                error: 'Reset token is required'
+            });
+        }
+
+        const tokenHash = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex');
+
+        const result = await pool.query(
+            `
+                SELECT id, user_id, expires_at
+                FROM password_reset_tokens
+                WHERE token_hash = $1
+            `,
+            [tokenHash]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(400).json({
+                error: 'Invalid or expired reset token'
+            });
+        }
+
+        const resetToken = result.rows[0];
+
+        if (new Date(resetToken.expires_at) <= new Date()) {
+            return res.status(400).json({
+                error: 'Invalid or expired reset token'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Reset token is valid'
+        });
+    } catch (error) {
+        console.error('Verify reset token error:', error);
+
+        res.status(500).json({
+            error: 'Unable to verify reset token'
+        });
+    }
+};
+
+export const resetPassword = async (req, res) => {
+    try {
+        const { token, password } = req.body;
+
+        if (!token || !password) {
+            return res.status(400).json({
+                error: 'Reset token and password are required'
+            });
+        }
+
+        const tokenHash = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex');
+
+        const result = await pool.query(
+            `
+                SELECT id, user_id, expires_at
+                FROM password_reset_tokens
+                WHERE token_hash = $1
+            `,
+            [tokenHash]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(400).json({
+                error: 'Invalid or expired reset token'
+            });
+        }
+
+        const resetToken = result.rows[0];
+
+        if (new Date(resetToken.expires_at) <= new Date()) {
+            return res.status(400).json({
+                error: 'Invalid or expired reset token'
+            });
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12);
+
+        await pool.query(
+            `
+                UPDATE users
+                SET password_hash = $1,
+                    updated_at = NOW()
+                WHERE id = $2
+            `,
+            [passwordHash, resetToken.user_id]
+        );
+
+        await pool.query(
+            `
+                DELETE FROM password_reset_tokens
+                WHERE id = $1
+            `,
+            [resetToken.id]
+        );
+
+        res.status(200).json({
+            message: 'Password reset successful'
+        });
+    } catch (error) {
+        console.error('Reset password error:', error);
+
+        res.status(500).json({
+            error: 'Unable to reset password'
         });
     }
 };

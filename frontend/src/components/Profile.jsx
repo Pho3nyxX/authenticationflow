@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getProfile } from '../services/authApi.js';
-import { getToken, logoutUser } from '../services/auth.js';
+import { getToken } from '../services/auth.js';
 
 function Profile({ onLogout }) {
     const [user, setUser] = useState(null);
@@ -23,7 +23,6 @@ function Profile({ onLogout }) {
                 setError(error.message);
 
                 if (error.status === 401) {
-                    logoutUser();
                     onLogout();
                 }
             }

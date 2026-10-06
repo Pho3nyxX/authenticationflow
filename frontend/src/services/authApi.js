@@ -77,3 +77,46 @@ export const forgotPassword = async (email) => {
 
     return data;
 };
+
+export const verifyResetToken = async (token) => {
+    const response = await fetch(`${API_URL}/auth/verify-reset-token`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ token })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.error || 'Unable to verify reset token'
+        );
+    }
+
+    return data;
+};
+
+export const resetPassword = async (token, password) => {
+    const response = await fetch(`${API_URL}/auth/reset-password`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            token,
+            password
+        })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.error || 'Unable to reset password'
+        );
+    }
+
+    return data;
+};

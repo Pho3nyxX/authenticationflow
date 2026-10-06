@@ -1,13 +1,22 @@
+import { useNavigate } from 'react-router';
 import Profile from '../components/Profile.jsx';
+import { logoutUser } from '../services/auth.js';
 
-function HomePage({ onLogout }) {
+function HomePage() {
+    const navigate = useNavigate();
+
+    const handleLogout = () => {
+        logoutUser();
+        navigate('/login');
+    };
+
     return (
         <div>
-            <Profile onLogout={onLogout} />
-            
+            <Profile onLogout={handleLogout} />
+
             <button
                 type="button"
-                onClick={onLogout}
+                onClick={handleLogout}
             >
                 Logout
             </button>

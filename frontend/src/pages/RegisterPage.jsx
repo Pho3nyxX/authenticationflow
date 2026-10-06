@@ -2,8 +2,9 @@ import { useState } from 'react';
 import AuthInput from '../components/auth/AuthInput.jsx';
 import AuthButton from '../components/auth/AuthButton.jsx';
 import { registerUser } from '../services/authApi.js';
+import { Link, useNavigate } from 'react-router';
 
-function RegisterPage({ onLogin }) {
+function RegisterPage() {
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
@@ -11,7 +12,8 @@ function RegisterPage({ onLogin }) {
         password: ''
     });
     const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
+
+    const navigate = useNavigate();
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -26,18 +28,13 @@ function RegisterPage({ onLogin }) {
         event.preventDefault();
 
         setError('');
-        setSuccess('');
 
         try {
             const data = await registerUser(formData);
 
             console.log('Registration successful:', data);
 
-            setSuccess('Account created successfully!');
-
-            setTimeout(() => {
-                setSuccess('');
-            }, 3000);
+            navigate('/login');
         } catch (error) {
             console.error('Registration failed:', error.message);
 
@@ -63,12 +60,6 @@ function RegisterPage({ onLogin }) {
                 {error && (
                     <div className="auth-toast auth-toast-error">
                         {error}
-                    </div>
-                )}
-
-                {success && (
-                    <div className="auth-toast auth-toast-success">
-                        {success}
                     </div>
                 )}
 
@@ -114,13 +105,12 @@ function RegisterPage({ onLogin }) {
 
                 <p className="auth-link-text">
                     Already have an account?{' '}
-                    <button
-                        type="button"
+                    <Link
+                        to="/login"
                         className="auth-link"
-                        onClick={onLogin}
                     >
                         Log in
-                    </button>
+                    </Link>
                 </p>
             </div>
         </main>

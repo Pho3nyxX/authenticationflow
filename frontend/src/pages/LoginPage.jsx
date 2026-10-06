@@ -5,16 +5,19 @@ import {
     loginUser,
     forgotPassword
 } from '../services/authApi.js';
+import { Link, useNavigate } from 'react-router';
 
-function LoginPage({ onRegister, onLogin }) {
+function LoginPage() {
     const [formData, setFormData] = useState({
         email: '',
         password: ''
     });
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
-    const [showForgotPassword, setShowForgotPassword] = useState(false);
     const [forgotPasswordError, setForgotPasswordError] = useState('');
+    const [showForgotPassword, setShowForgotPassword] = useState(false);
+
+    const navigate = useNavigate();
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -34,20 +37,14 @@ function LoginPage({ onRegister, onLogin }) {
         try {
             const data = await loginUser(formData);
 
-            console.log('Login successful:', data);
-
             localStorage.setItem('token', data.token);
 
-            onLogin();
-
-            setSuccess('Login successful!');
+            navigate('/home');
 
             setTimeout(() => {
                 setSuccess('');
             }, 3000);
         } catch (error) {
-            console.error('Login failed:', error.message);
-
             setError(error.message);
 
             setTimeout(() => {
@@ -61,11 +58,10 @@ function LoginPage({ onRegister, onLogin }) {
 
         setError('');
         setSuccess('');
+        setForgotPasswordError('');
 
         if (!formData.email.trim()) {
-            setError('');
             setForgotPasswordError('Please enter your email address.');
-
             return;
         }
 
@@ -89,6 +85,7 @@ function LoginPage({ onRegister, onLogin }) {
     const handleShowForgotPassword = () => {
         setError('');
         setSuccess('');
+        setForgotPasswordError('');
         setShowForgotPassword(true);
     };
 
@@ -102,13 +99,13 @@ function LoginPage({ onRegister, onLogin }) {
     return (
         <div className="auth-page">
             {error && (
-                <div className="auth-tooltip auth-tooltip-error">
+                <div className="auth-toast auth-toast-error">
                     {error}
                 </div>
             )}
 
             {success && (
-                <div className="auth-tooltip auth-tooltip-success">
+                <div className="auth-toast auth-toast-success">
                     {success}
                 </div>
             )}
@@ -120,8 +117,7 @@ function LoginPage({ onRegister, onLogin }) {
                             <h1>Reset your password</h1>
 
                             <p className="auth-subtitle">
-                                Enter your email address and we'll send you a
-                                password reset link.
+                                Enter your email address and we'll send you a password reset link.
                             </p>
                         </div>
 
@@ -131,7 +127,10 @@ function LoginPage({ onRegister, onLogin }) {
                                 type="email"
                                 name="email"
                                 value={formData.email}
-                                onChange={handleChange}
+                                onChange={(event) => {
+                                    handleChange(event);
+                                    setForgotPasswordError('');
+                                }}
                                 placeholder="Enter your email"
                             />
 
@@ -152,7 +151,8 @@ function LoginPage({ onRegister, onLogin }) {
                                 className="auth-link"
                                 onClick={handleBackToLogin}
                             >
-                                <span className="back-arrow">←</span> Back to login
+                                <span className="back-arrow">←</span>{' '}
+                                Back to login
                             </button>
                         </p>
                     </>
@@ -200,13 +200,12 @@ function LoginPage({ onRegister, onLogin }) {
 
                         <p className="auth-link-text">
                             Don't have an account?{' '}
-                            <button
-                                type="button"
+                            <Link
+                                to="/register"
                                 className="auth-link"
-                                onClick={onRegister}
                             >
                                 Register
-                            </button>
+                            </Link>
                         </p>
                     </>
                 )}
