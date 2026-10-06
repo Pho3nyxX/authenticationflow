@@ -98,7 +98,7 @@ export const verifyResetToken = async (token) => {
     return data;
 };
 
-export const resetPassword = async (token, password) => {
+export const resetPassword = async (token, password, confirmPassword) => {
     const response = await fetch(`${API_URL}/auth/reset-password`, {
         method: 'POST',
         headers: {
@@ -106,16 +106,17 @@ export const resetPassword = async (token, password) => {
         },
         body: JSON.stringify({
             token,
-            password
+            password,
+            confirmPassword
         })
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-        throw new Error(
-            data.error || 'Unable to reset password'
-        );
+        const error = new Error(data.error || 'Unable to reset password');
+        error.status = response.status;
+        throw error;
     }
 
     return data;

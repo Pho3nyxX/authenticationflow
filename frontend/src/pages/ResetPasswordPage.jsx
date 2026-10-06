@@ -56,7 +56,7 @@ function ResetPasswordPage() {
         }
 
         try {
-            const data = await resetPassword(token, password);
+            const data = await resetPassword(token, password, confirmPassword);
 
             setSuccess(data.message);
             setIsPasswordReset(true);

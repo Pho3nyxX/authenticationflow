@@ -3,10 +3,69 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import pool from '../db/pool.js';
 import { sendEmail } from '../services/emailService.js';
+import {
+    getPasswordValidationError,
+    hasOnlyAllowedFields,
+    hasRequiredFields,
+    isValidEmail,
+    isValidName,
+    normalizeEmail
+} from '../utils/validation.js';
+
 
 export const registerUser = async (req, res) => {
     try {
+        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+            return res.status(400).json({
+                error: 'Invalid request body'
+            });
+        }
+
+        if (!hasOnlyAllowedFields(req.body, [
+            'firstName',
+            'lastName',
+            'email',
+            'password'
+        ])) {
+            return res.status(400).json({
+                error: 'Invalid request body'
+            });
+        }
+
+        if (!hasRequiredFields(req.body, [
+            'firstName',
+            'lastName',
+            'email',
+            'password'
+        ])) {
+            return res.status(400).json({
+                error: 'All fields are required'
+            });
+        }
+
         const { firstName, lastName, email, password } = req.body;
+
+        if (!isValidName(firstName) || !isValidName(lastName)) {
+            return res.status(400).json({
+                error: 'First name and last name are required'
+            });
+        }
+
+        if (!isValidEmail(email)) {
+            return res.status(400).json({
+                error: 'Please provide a valid email address'
+            });
+        }
+
+        const normalizedEmail = normalizeEmail(email);
+
+        const passwordError = getPasswordValidationError(password);
+
+        if (passwordError) {
+            return res.status(400).json({
+                error: passwordError
+            });
+        }
 
         const existingUser = await pool.query(
             `
@@ -14,7 +73,7 @@ export const registerUser = async (req, res) => {
                 FROM users
                 WHERE email = $1
             `,
-            [email]
+            [normalizedEmail]
         );
 
         if (existingUser.rows.length > 0) {
@@ -36,7 +95,7 @@ export const registerUser = async (req, res) => {
                 VALUES ($1, $2, $3, $4)
                 RETURNING id, first_name, last_name, email, created_at
             `,
-            [firstName, lastName, email, passwordHash]
+            [firstName, lastName, normalizedEmail, passwordHash]
         );
 
         res.status(201).json({
@@ -53,7 +112,47 @@ export const registerUser = async (req, res) => {
 
 export const loginUser = async (req, res) => {
     try {
+        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+            return res.status(400).json({
+                error: 'Invalid request body'
+            });
+        }
+
+        if (!hasOnlyAllowedFields(req.body, [
+            'email',
+            'password'
+        ])) {
+            return res.status(400).json({
+                error: 'Invalid request body'
+            });
+        }
+
+        if (!hasRequiredFields(req.body, [
+            'email',
+            'password'
+        ])) {
+            return res.status(400).json({
+                error: 'Email and password are required'
+            });
+        }
+
         const { email, password } = req.body;
+
+        if (!isValidEmail(email)) {
+            return res.status(400).json({
+                error: 'Please provide a valid email address'
+            });
+        }
+
+        const normalizedEmail = normalizeEmail(email);
+
+        const passwordError = getPasswordValidationError(password);
+
+        if (passwordError) {
+            return res.status(400).json({
+                error: passwordError
+            });
+        }
 
         const result = await pool.query(
             `
@@ -61,7 +160,7 @@ export const loginUser = async (req, res) => {
                 FROM users
                 WHERE email = $1
             `,
-            [email]
+            [normalizedEmail]
         );
 
         if (result.rows.length === 0) {
@@ -114,7 +213,33 @@ export const loginUser = async (req, res) => {
 
 export const forgotPassword = async (req, res) => {
     try {
+        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+            return res.status(400).json({
+                error: 'Invalid request body'
+            });
+        }
+
+        if (!hasOnlyAllowedFields(req.body, ['email'])) {
+            return res.status(400).json({
+                error: 'Invalid request body'
+            });
+        }
+
+        if (!hasRequiredFields(req.body, ['email'])) {
+            return res.status(400).json({
+                error: 'Email is required'
+            });
+        }
+
         const { email } = req.body;
+
+        if (!isValidEmail(email)) {
+            return res.status(400).json({
+                error: 'Please provide a valid email address'
+            });
+        }
+
+        const normalizedEmail = normalizeEmail(email);
 
         const result = await pool.query(
             `
@@ -122,7 +247,7 @@ export const forgotPassword = async (req, res) => {
                 FROM users
                 WHERE email = $1
             `,
-            [email]
+            [normalizedEmail]
         );
 
         if (result.rows.length === 0) {
@@ -258,11 +383,51 @@ export const verifyResetToken = async (req, res) => {
 
 export const resetPassword = async (req, res) => {
     try {
-        const { token, password } = req.body;
-
-        if (!token || !password) {
+        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
             return res.status(400).json({
-                error: 'Reset token and password are required'
+                error: 'Invalid request body'
+            });
+        }
+
+        if (!hasOnlyAllowedFields(req.body, [
+            'token',
+            'password',
+            'confirmPassword'
+        ])) {
+            return res.status(400).json({
+                error: 'Invalid request body'
+            });
+        }
+
+        if (!hasRequiredFields(req.body, [
+            'token',
+            'password',
+            'confirmPassword'
+        ])) {
+            return res.status(400).json({
+                error: 'Token, password, and confirmation password are required'
+            });
+        }
+
+        const { token, password, confirmPassword } = req.body;
+
+        if (typeof token !== 'string' || token.length === 0) {
+            return res.status(400).json({
+                error: 'Reset token is required'
+            });
+        }
+
+        const passwordError = getPasswordValidationError(password);
+
+        if (passwordError) {
+            return res.status(400).json({
+                error: passwordError
+            });
+        }
+
+        if (password !== confirmPassword) {
+            return res.status(400).json({
+                error: 'Passwords do not match'
             });
         }
 

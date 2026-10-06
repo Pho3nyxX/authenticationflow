@@ -10,7 +10,20 @@ app.use(cors({
     origin: 'http://localhost:5173'
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '10kb' }));
+
+app.use((req, res, next) => {
+    if (
+        ['POST', 'PUT', 'PATCH'].includes(req.method) &&
+        !req.is('application/json')
+    ) {
+        return res.status(415).json({
+            error: 'Content-Type must be application/json'
+        });
+    }
+
+    next();
+});
 
 const PORT = process.env.PORT || 5000;
 
@@ -33,6 +46,20 @@ app.get('/api/health', async (req, res) => {
             message: 'Database connection failed'
         });
     }
+});
+
+app.use((error, req, res, next) => {
+    console.error(error);
+
+    if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+        return res.status(400).json({
+            error: 'Invalid JSON'
+        });
+    }
+
+    res.status(500).json({
+        error: 'Internal server error'
+    });
 });
 
 app.listen(PORT, () => {
