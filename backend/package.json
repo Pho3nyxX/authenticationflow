@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "vitest"
   },
   "keywords": [],
   "author": "Pho3nyxX",
@@ -23,6 +24,8 @@
     "validator": "^13.15.35"
   },
   "devDependencies": {
-    "nodemon": "^1.14.10"
+    "nodemon": "^1.14.10",
+    "supertest": "^7.3.1",
+    "vitest": "^5.0.3"
   }
 }
