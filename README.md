@@ -1,6 +1,6 @@
 # AuthenticationFlow
 
-This is an authentication application designed to demonstrate how authentication systems work from end to end. It includes user registration, password hashing, login, JWT authentication, protected routes, logout, and password recovery.
+This application is designed to demonstrate how authentication systems work from end to end. It includes user registration, password hashing, login, JWT authentication, protected routes, logout, and password recovery.
 
 ## Features
 
